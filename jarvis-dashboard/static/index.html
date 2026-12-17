@@ -26,7 +26,9 @@
   button { background:transparent; color:var(--cy); border:1px solid var(--cy); border-radius:8px; padding:9px 16px; cursor:pointer; font:inherit; }
   button:hover { background:rgba(94,231,255,.14); } button.primary { background:var(--cy); color:#03121f; font-weight:600; }
   .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-  #meter { flex:1; min-width:160px; height:10px; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  #meter { flex:1; min-width:160px; height:14px; border:1px solid var(--line); border-radius:6px; overflow:hidden; position:relative; }
+  #thr { position:absolute; top:0; bottom:0; left:30%; width:2px; background:#ff6b6b; }
+  #clap { color:#7dffb0; min-width:150px; font-size:13px; }
   #meter i { display:block; height:100%; width:0; background:linear-gradient(90deg,#2b8cff,var(--cy)); }
   #log { max-height:240px; overflow:auto; font-size:14px; } #log p { margin:6px 0; } #log .me { color:var(--dim); }
   input[type=text] { flex:1; min-width:200px; background:rgba(0,0,0,.35); color:var(--tx); border:1px solid var(--line); border-radius:8px; padding:9px 12px; font:inherit; }
@@ -46,13 +48,15 @@
       <button class="primary" id="arm">🎤 Jarvis चालू करें</button>
       <button id="brief">▶ अभी अपडेट सुनाओ</button>
       <button id="ask">🗣 सवाल पूछें (हिंदी)</button>
-      <div id="meter"><i id="lvl"></i></div>
+      <div id="meter"><i id="lvl"></i><b id="thr"></b></div><span id="clap"></span>
     </div>
     <div class="row" style="margin-top:10px">
-      <label>संवेदनशीलता <input type="range" id="sens" min="1" max="10" value="5"></label>
+      <label>संवेदनशीलता <input type="range" id="sens" min="1" max="10" value="7"></label>
       <label><input type="checkbox" id="dbl" checked> दो बार ताली (सुझावित)</label>
       <button id="reload">↻ डेटा रीफ़्रेश</button>
     </div>
+    <div class="row" style="margin-top:8px"><small id="dev" style="color:var(--dim)"></small>
+      <small style="color:var(--dim)">टिप: ताली बजाने पर नीला बार लाल रेखा के पार जाना चाहिए। न जाए तो संवेदनशीलता बढ़ाएँ।</small></div>
   </section>
   <section class="card"><h2>📅 कैलेंडर</h2><div id="cal"></div></section>
   <section class="card"><h2>✉ ज़रूरी ईमेल</h2><div id="mail"></div></section>
