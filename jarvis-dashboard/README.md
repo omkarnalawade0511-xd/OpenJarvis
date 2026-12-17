@@ -13,9 +13,15 @@ uv run python jarvis-dashboard/server.py      # http://localhost:8765
 
 Hindi voice: needs a `hi-IN` voice installed in your OS/browser (Windows, macOS, Android have one; many Linux setups don't).
 
-## Real data
-`data/updates.json` is SAMPLE data and is re-read on every refresh. Replace it with real content,
-e.g. a script that reads Gmail/Calendar through OpenJarvis (see ../SETUP-CONNECTIONS.md) and writes this file.
+## Real data (Gmail + Calendar)
+`data/updates.json` ships as SAMPLE data. Fill it with your real data:
+```bash
+uv run jarvis connect gcalendar     # once, see ../SETUP-CONNECTIONS.md (also: jarvis connect gmail)
+uv run python jarvis-dashboard/sync_updates.py             # one sync
+uv run python jarvis-dashboard/sync_updates.py --every 15  # keep it fresh (+ --hindi for Hindi email summaries via jarvis serve)
+```
+Read-only calls: today's events from your calendars and unread important emails from the last 2 days.
+WhatsApp and tasks can be added by hand in `data/manual.json` as `{"whatsapp":[{"from":"..","text":".."}],"tasks":["..."]}`.
 
 ## Questions answered by a model
 Hindi answers come from the OpenJarvis server. Start it in another terminal: `uv run jarvis serve`
