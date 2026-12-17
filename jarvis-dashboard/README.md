@@ -21,7 +21,7 @@ uv run python jarvis-dashboard/sync_updates.py             # one sync
 uv run python jarvis-dashboard/sync_updates.py --every 15  # keep it fresh (+ --hindi for Hindi email summaries via jarvis serve)
 ```
 Read-only calls: today's events from your calendars and unread important emails from the last 2 days.
-WhatsApp and tasks can be added by hand in `data/manual.json` as `{"whatsapp":[{"from":"..","text":".."}],"tasks":["..."]}`.
+Tasks can be added by hand in `data/manual.json` as `{"tasks":["..."]}`.
 
 ## Questions answered by a model
 Hindi answers come from the OpenJarvis server. Start it in another terminal: `uv run jarvis serve`

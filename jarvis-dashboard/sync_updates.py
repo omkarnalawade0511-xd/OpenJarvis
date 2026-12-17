@@ -9,7 +9,7 @@ Usage:
   uv run python jarvis-dashboard/sync_updates.py --every 15 # repeat every 15 minutes
 Optional: --hindi  summarises each email in Hindi via the OpenJarvis server
           (`jarvis serve`); without it the original subject/snippet is used.
-Extra items: put {"whatsapp": [...], "tasks": [...]} in data/manual.json to merge them in.
+Extra items: put {"tasks": [...]} in data/manual.json to merge them in.
 """
 from __future__ import annotations
 
@@ -140,14 +140,14 @@ def hindi_summaries(emails: list[dict]) -> None:
 def build(cal_g: Google, mail_g: Google, hindi: bool, now: datetime | None = None) -> dict:
     now = now or datetime.now().astimezone()
     data = {"generated": now.isoformat(timespec="minutes"), "calendar": [], "emails": [],
-            "whatsapp": [], "tasks": []}
+            "tasks": []}
     data["calendar"] = fetch_calendar(cal_g, now)
     data["emails"] = fetch_emails(mail_g)
     if hindi:
         hindi_summaries(data["emails"])
     if MANUAL.exists():
         extra = json.loads(MANUAL.read_text("utf-8"))
-        for k in ("whatsapp", "tasks"):
+        for k in ("tasks",):
             data[k] = extra.get(k, [])
     return data
 

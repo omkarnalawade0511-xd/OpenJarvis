@@ -8,7 +8,6 @@ function render() {
   const list = (id, arr, f, empty) => ($(id).innerHTML = (arr && arr.length ? arr.map((x) => `<div class="item">${f(x)}</div>`).join("") : `<small>${empty}</small>`));
   list("cal", data.calendar, (e) => `<b>${esc(e.time)}</b> ${esc(e.title)}<small>${esc(e.where)}</small>`, "आज कोई मीटिंग नहीं");
   list("mail", data.emails, (e) => `<b>${esc(e.from)}</b>: ${esc(e.subject)}<small>${esc(e.summary_hi)}</small>`, "कोई ज़रूरी ईमेल नहीं");
-  list("wa", data.whatsapp, (m) => `<b>${esc(m.from)}</b><small>${esc(m.text)}</small>`, "कोई नया संदेश नहीं");
   list("tasks", data.tasks, (t) => esc(t), "कोई काम बाकी नहीं");
 }
 async function load() {
@@ -42,10 +41,9 @@ async function jarvisSay(text) {
 /* ---------- briefing ---------- */
 function briefingParts() {
   const p = [`नमस्ते${data.name ? " " + data.name : ""}! मैं जार्विस हूँ। आपके लिए आज की ज़रूरी अपडेट्स ये हैं।`];
-  const c = data.calendar || [], m = data.emails || [], w = data.whatsapp || [], t = data.tasks || [];
+  const c = data.calendar || [], m = data.emails || [], t = data.tasks || [];
   p.push(c.length ? `आज आपकी ${c.length} मीटिंग्स हैं। ` + c.map((e) => `${e.time} बजे ${e.title}`).join(", ") + "।" : "आज आपकी कोई मीटिंग नहीं है।");
   if (m.length) p.push(`${m.length} ज़रूरी ईमेल हैं। ` + m.map((e) => `${e.from} से: ${e.summary_hi || e.subject}`).join("। ") + "।");
-  if (w.length) p.push("व्हाट्सऐप पर " + w.map((x) => `${x.from} का संदेश: ${x.text}`).join("। ") + "।");
   if (t.length) p.push("बाकी काम: " + t.join(", ") + "।");
   return p;
 }

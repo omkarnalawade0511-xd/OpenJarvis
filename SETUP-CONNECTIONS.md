@@ -1,4 +1,4 @@
-# Connecting Gmail, Calendar, WhatsApp, Instagram and your phone
+# Connecting Gmail, Calendar, Instagram and your phone
 
 Run all of this **on your own computer** (needs a browser and your phone).
 Never paste tokens or secrets into chat or commit them; keep them in
@@ -7,7 +7,7 @@ Never paste tokens or secrets into chat or commit them; keep them in
 Prefix every `jarvis ...` command with `uv run` (from the repo folder), or run
 `source .venv/bin/activate` first.
 
-Status: Gmail, Calendar, WhatsApp and Twilio SMS are steps taken from this
+Status: Gmail, Calendar and Twilio SMS are steps taken from this
 repo's docs and source. They were **not tested** here. Instagram has no
 built-in support (see section 4). Voice calls are not supported (see section 5).
 
@@ -60,52 +60,9 @@ Troubleshooting: "Access blocked" means you skipped step 4.
 
 ---
 
-## 3. WhatsApp
+## 3. WhatsApp: removed
 
-### Option A: Your personal WhatsApp (QR code, Baileys bridge)
-Requires Node.js 22+ (already present where `jarvis doctor` showed it).
-WhatsApp has no official personal API, so this uses the WhatsApp Web
-protocol. That is against WhatsApp's terms and can get the number banned.
-A spare number is safer.
-
-1. Add to `~/.openjarvis/config.toml`:
-   ```toml
-   [channel]
-   default_channel = "whatsapp_baileys"
-
-   [channel.whatsapp_baileys]
-   assistant_name = "Jarvis"
-   # true only if the assistant runs on its own dedicated WhatsApp number
-   assistant_has_own_number = false
-   ```
-2. Start the channel (it prints a QR code):
-   ```python
-   from openjarvis.channels.whatsapp_baileys import WhatsAppBaileysChannel
-   ch = WhatsAppBaileysChannel(assistant_name="Jarvis")
-   ch.connect()
-   ```
-3. On your phone: WhatsApp > Settings > **Linked Devices** > Link a device > scan the QR.
-4. Auth is saved in `~/.openjarvis/whatsapp_baileys_bridge/auth/`, so you only scan once.
-5. Test by sending to yourself. Format: `<countrycode><number>@s.whatsapp.net`
-   (e.g. `919876543210@s.whatsapp.net`):
-   ```bash
-   uv run jarvis channel send --channel-type whatsapp_baileys "919876543210@s.whatsapp.net" "Hello from Jarvis"
-   ```
-
-### Option B: Official WhatsApp Business Cloud API (no ban risk)
-1. Create a Meta developer app with the WhatsApp product: https://developers.facebook.com/
-2. Get a permanent **access token** and the **phone number ID**.
-3. Config:
-   ```toml
-   [channel]
-   default_channel = "whatsapp"
-
-   [channel.whatsapp]
-   access_token = "..."        # keep secret
-   phone_number_id = "..."
-   ```
-4. Incoming messages need a public webhook, e.g. `ngrok http 9001`, then register
-   `https://<your-ngrok-host>/webhooks/whatsapp` in the Meta dashboard.
+Not used, to avoid any risk of the number being banned.
 
 ---
 

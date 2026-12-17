@@ -48,9 +48,6 @@ def briefing_hi(u: dict) -> str:
     mails = u.get("emails", [])
     if mails:
         parts.append(f"{len(mails)} ज़रूरी ईमेल हैं। {mails[0]['from']} का ईमेल: {mails[0].get('summary_hi', mails[0]['subject'])}।")
-    wa = u.get("whatsapp", [])
-    if wa:
-        parts.append(f"व्हाट्सऐप पर {wa[0]['from']} का संदेश: {wa[0]['text']}।")
     return " ".join(parts)
 
 
