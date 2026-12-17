@@ -1,6 +1,7 @@
 "use strict";
+const OWNER = "Omkar";                       // name used in the greeting
 const $ = (id) => document.getElementById(id);
-let data = {}, audioCtx, analyser, buf, armed = false, speaking = false, busy = false;
+let data = {}, ctx, armed = false, speaking = false, busy = false, cooldownUntil = 0, mutedUntil = 0;
 
 /* ---------- rendering ---------- */
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -23,51 +24,61 @@ function say(who, text) {
 }
 const setStatus = (t) => ($("status").textContent = t);
 
-/* ---------- Hindi speech out ---------- */
-function hindiVoice() {
-  const v = speechSynthesis.getVoices();
-  return v.find((x) => x.lang.replace("_", "-").toLowerCase() === "hi-in") || v.find((x) => x.lang.toLowerCase().startsWith("hi"));
-}
-function speak(text) {
+/* ---------- speech out (English greeting, Hindi updates) ---------- */
+function voicesReady() {
   return new Promise((res) => {
-    const u = new SpeechSynthesisUtterance(text); u.lang = "hi-IN"; u.rate = 0.95;
-    const v = hindiVoice(); if (v) u.voice = v; else setStatus("⚠ इस सिस्टम में हिंदी आवाज़ नहीं मिली");
-    u.onend = u.onerror = () => res(); speechSynthesis.speak(u);
+    const v = speechSynthesis.getVoices();
+    if (v.length) return res(v);
+    const t = setTimeout(() => res(speechSynthesis.getVoices()), 1500);
+    speechSynthesis.onvoiceschanged = () => { clearTimeout(t); res(speechSynthesis.getVoices()); };
   });
 }
-async function jarvisSay(text) {
+async function pickVoice(lang) {
+  const v = await voicesReady(), norm = (x) => x.lang.replace("_", "-").toLowerCase(), want = lang.toLowerCase();
+  const pre = want.slice(0, 2);
+  return v.find((x) => norm(x) === want) || v.find((x) => norm(x).startsWith(pre)) || null;
+}
+async function speak(text, lang) {
+  const voice = await pickVoice(lang);
+  if (!voice && lang.startsWith("hi")) setStatus("⚠ इस सिस्टम में हिंदी आवाज़ नहीं मिली");
+  return new Promise((res) => {
+    const u = new SpeechSynthesisUtterance(text); u.lang = lang; u.rate = 0.95;
+    if (voice) u.voice = voice;
+    const guard = setTimeout(res, 20000);              // never hang if the browser stalls
+    u.onend = u.onerror = () => { clearTimeout(guard); res(); };
+    speechSynthesis.speak(u);
+  });
+}
+async function jarvisSay(text, lang = "hi-IN") {
   say("j", text); speaking = true; $("reactor").classList.add("hot");
-  for (const part of text.split(/(?<=[।.?!])\s+/).filter(Boolean)) await speak(part);
-  speaking = false; $("reactor").classList.remove("hot");
+  for (const part of text.split(/(?<=[।.?!])\s+/).filter(Boolean)) await speak(part, lang);
+  speaking = false; mutedUntil = performance.now() + 1200;   // ignore our own voice echo
+  $("reactor").classList.remove("hot");
 }
 
 /* ---------- briefing ---------- */
 function briefingParts() {
-  const p = [`नमस्ते${data.name ? " " + data.name : ""}! मैं जार्विस हूँ। आपके लिए आज की ज़रूरी अपडेट्स ये हैं।`];
+  const p = ["आपके लिए आज की ज़रूरी अपडेट्स ये हैं।"];
   const c = data.calendar || [], m = data.emails || [], t = data.tasks || [];
   p.push(c.length ? `आज आपकी ${c.length} मीटिंग्स हैं। ` + c.map((e) => `${e.time} बजे ${e.title}`).join(", ") + "।" : "आज आपकी कोई मीटिंग नहीं है।");
   if (m.length) p.push(`${m.length} ज़रूरी ईमेल हैं। ` + m.map((e) => `${e.from} से: ${e.summary_hi || e.subject}`).join("। ") + "।");
   if (t.length) p.push("बाकी काम: " + t.join(", ") + "।");
   return p;
 }
-async function briefing() {
-  if (busy) return; busy = true;
-  try {
-    await load();
-    for (const s of briefingParts()) await jarvisSay(s);
-    await jarvisSay("क्या आप मुझसे कुछ पूछना चाहते हैं?");
-    await listen();
-  } finally { busy = false; setStatus(armed ? "ताली का इंतज़ार…" : "निष्क्रिय"); }
+async function readBriefing() {
+  for (const s of briefingParts()) await jarvisSay(s, "hi-IN");
 }
 
-/* ---------- Hindi speech in ---------- */
-function listen() {
+/* ---------- speech in ---------- */
+function listen() {                       // resolves with the transcript ("" if nothing heard)
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { setStatus("⚠ इस ब्राउज़र में आवाज़ पहचान नहीं है (Chrome/Edge इस्तेमाल करें)"); return Promise.resolve(); }
+  if (!SR) { setStatus("⚠ इस ब्राउज़र में आवाज़ पहचान नहीं है (Chrome/Edge इस्तेमाल करें)"); return Promise.resolve(""); }
   return new Promise((res) => {
-    const r = new SR(); r.lang = "hi-IN"; r.interimResults = false; setStatus("🎙 सुन रहा हूँ…");
-    r.onresult = async (e) => { const q = e.results[0][0].transcript; await answer(q); };
-    r.onend = r.onerror = () => res(); r.start();
+    let heard = "";
+    const r = new SR(); r.lang = "hi-IN"; r.interimResults = false; setStatus("🎙 सुन रहा हूँ… बोलिए");
+    r.onresult = (e) => { heard = e.results[0][0].transcript; };
+    r.onend = r.onerror = () => res(heard);
+    try { r.start(); } catch { res(""); }
   });
 }
 async function answer(q) {
@@ -79,38 +90,72 @@ async function answer(q) {
   } catch { await jarvisSay("यह ऑनलाइन डेमो है, यहाँ मैं सवालों के जवाब नहीं दे सकता। आपने कहा: " + q); }
 }
 
-/* ---------- clap detection ---------- */
-let noise = 0.01, prevPeak = 0, lastClap = 0, firstClap = 0, cooldownUntil = 0;
-async function arm() {
-  if (armed) return;
+/* The clap flow: greet first, listen, then act on what you say. */
+async function wake(readNow = false) {
+  if (busy) return; busy = true; cooldownUntil = performance.now() + 4000;
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-    audioCtx = new AudioContext(); await audioCtx.resume();
-    analyser = audioCtx.createAnalyser(); analyser.fftSize = 1024; buf = new Float32Array(analyser.fftSize);
-    audioCtx.createMediaStreamSource(stream).connect(analyser);
-  } catch (e) { setStatus("⚠ माइक्रोफ़ोन की अनुमति चाहिए: " + e.name); return; }
-  armed = true; $("arm").textContent = "🎤 चालू है"; setStatus("ताली का इंतज़ार… 👏👏");
-  speechSynthesis.getVoices(); setInterval(tick, 10);
-}
-function tick() {
-  analyser.getFloatTimeDomainData(buf);
-  let peak = 0, sum = 0; for (const x of buf) { const a = Math.abs(x); if (a > peak) peak = a; sum += x * x; }
-  const rms = Math.sqrt(sum / buf.length); $("lvl").style.width = Math.min(100, peak * 100) + "%";
-  const now = performance.now();
-  if (speaking || busy || now < cooldownUntil) { prevPeak = peak; return; }
-  const sens = +$("sens").value;                       // 1 (hard) .. 10 (easy)
-  const thr = Math.max(0.5 - sens * 0.04, noise * 8);   // adaptive to room noise
-  const isClap = peak > thr && prevPeak <= thr && now - lastClap > 90 && rms > noise * 2;
-  if (!isClap) noise = noise * 0.995 + rms * 0.005;
-  prevPeak = peak;
-  if (!isClap) { if (firstClap && now - firstClap > 900) firstClap = 0; return; }
-  const gap = now - firstClap; lastClap = now;
-  if (!$("dbl").checked || (firstClap && gap > 120 && gap < 900)) { firstClap = 0; cooldownUntil = now + 3000; $("reactor").classList.add("hot"); briefing(); }
-  else firstClap = now;
+    await load();
+    if (!readNow) {
+      await jarvisSay(`Welcome Mr ${OWNER}, tell me how can I help you today.`, "en-IN");
+      const heard = await listen();
+      if (heard && !/update|अपडेट|briefing|ब्रीफ|खबर|समाचार|आज/i.test(heard)) { await answer(heard); return; }
+      if (heard) say("me", heard);
+    }
+    await readBriefing();
+    await jarvisSay("क्या आप कुछ और पूछना चाहते हैं?");
+    const q = await listen(); if (q) await answer(q);
+  } finally { busy = false; mutedUntil = performance.now() + 1200; setStatus(armed ? "ताली का इंतज़ार… 👏👏" : "निष्क्रिय"); }
 }
 
-$("arm").onclick = arm; $("brief").onclick = () => { arm(); briefing(); };
-$("ask").onclick = () => { if (!busy) { busy = true; listen().finally(() => (busy = false)); } };
+/* ---------- clap detection ---------- */
+const det = { noise: 0.004, prev: 0, lastClap: 0, first: 0 };
+const minAbs = () => 0.16 - (+$("sens").value) * 0.014;        // sensitivity 1..10 -> 0.146 .. 0.02
+function thrNow() { return Math.max(minAbs(), det.noise * 5); }
+
+function onBlock(peak) {                                       // ~10 ms of audio per call
+  const now = performance.now(), thr = thrNow();
+  $("lvl").style.width = Math.min(100, Math.sqrt(peak) * 100) + "%";
+  $("thr").style.left = Math.min(100, Math.sqrt(thr) * 100) + "%";
+  if (speaking || busy || now < mutedUntil || now < cooldownUntil) { det.prev = peak; return; }
+  const loud = peak > thr, onset = det.prev < thr * 0.7;
+  det.prev = peak;
+  if (!loud) { det.noise = Math.max(0.001, det.noise * 0.995 + peak * 0.005); if (det.first && now - det.first > 1300) det.first = 0; return; }
+  if (!onset || now - det.lastClap < 100) return;               // same clap still ringing
+  det.lastClap = now;
+  const gap = now - det.first;
+  $("clap").textContent = "👏 ताली पकड़ी गई";
+  setTimeout(() => ($("clap").textContent = ""), 700);
+  if (!$("dbl").checked || (det.first && gap > 100 && gap < 1300)) { det.first = 0; wake(); }
+  else { det.first = now; setStatus("👏 एक ताली… दूसरी बजाइए"); }
+}
+
+async function arm() {
+  if (armed) return;
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  } catch (e) { setStatus("⚠ माइक्रोफ़ोन की अनुमति चाहिए (" + e.name + ") — ब्राउज़र में 🔒 पर क्लिक करके Allow करें"); return; }
+  ctx = new AudioContext(); await ctx.resume();
+  const src = ctx.createMediaStreamSource(stream);
+  $("dev").textContent = "माइक: " + (stream.getAudioTracks()[0].label || "default");
+  try {                                  // runs on the audio thread: not slowed down by background tabs
+    const code = "class P extends AudioWorkletProcessor{constructor(){super();this.n=0;this.p=0}process(i){const c=i[0][0];if(c){for(let k=0;k<c.length;k++){const a=Math.abs(c[k]);if(a>this.p)this.p=a}this.n+=c.length;if(this.n>=480){this.port.postMessage(this.p);this.n=0;this.p=0}}return true}}registerProcessor('peak-meter',P)";
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+    const node = new AudioWorkletNode(ctx, "peak-meter"), mute = ctx.createGain(); mute.gain.value = 0;
+    node.port.onmessage = (e) => onBlock(e.data);
+    src.connect(node); node.connect(mute); mute.connect(ctx.destination);
+  } catch {                              // older browsers: polling fallback
+    const an = ctx.createAnalyser(); an.fftSize = 512; const buf = new Float32Array(an.fftSize); src.connect(an);
+    setInterval(() => { an.getFloatTimeDomainData(buf); let p = 0; for (const x of buf) p = Math.max(p, Math.abs(x)); onBlock(p); }, 10);
+  }
+  armed = true; $("arm").textContent = "🎤 चालू है"; setStatus("ताली का इंतज़ार… 👏👏 (इस टैब को खुला रखें)");
+}
+
+$("arm").onclick = arm;
+$("brief").onclick = async () => { await arm(); wake(true); };
+$("ask").onclick = () => { if (!busy) { busy = true; listen().then(answer).finally(() => (busy = false)); } };
 $("reload").onclick = load; $("send").onclick = () => { answer($("q").value); $("q").value = ""; };
 $("q").onkeydown = (e) => { if (e.key === "Enter") $("send").click(); };
+$("sens").oninput = () => { try { localStorage.setItem("jarvis-sens", $("sens").value); } catch { /* ignore */ } };
+try { const s = localStorage.getItem("jarvis-sens"); if (s) $("sens").value = s; } catch { /* ignore */ }
 load(); setInterval(load, 300000);
