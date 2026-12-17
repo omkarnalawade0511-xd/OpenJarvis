@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>J.A.R.V.I.S Dashboard</title>
+<style>
+  :root { --cy:#5ee7ff; --bg:#030b17; --card:rgba(6,24,48,.72); --line:rgba(94,231,255,.28); --tx:#dff6ff; --dim:#7fa6bb; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:var(--tx); font:15px/1.5 system-ui,"Noto Sans Devanagari",sans-serif;
+         background:linear-gradient(rgba(3,11,23,.78),rgba(3,11,23,.9)),url(bg.jpg) center/cover fixed, var(--bg); }
+  header { display:flex; align-items:center; gap:18px; padding:18px 28px; border-bottom:1px solid var(--line); }
+  .reactor { width:54px; height:54px; border-radius:50%; border:2px solid var(--cy); position:relative;
+             box-shadow:0 0 18px var(--cy), inset 0 0 14px rgba(94,231,255,.5); transition:.2s; }
+  .reactor::after { content:""; position:absolute; inset:14px; border-radius:50%; border:2px dashed var(--cy); animation:spin 6s linear infinite; }
+  .reactor.hot { box-shadow:0 0 42px var(--cy), 0 0 80px #2b8cff, inset 0 0 22px var(--cy); transform:scale(1.15); }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  h1 { margin:0; letter-spacing:.35em; font-size:22px; font-weight:600; }
+  #status { margin-left:auto; color:var(--dim); font-size:13px; }
+  main { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:18px; padding:24px 28px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; backdrop-filter:blur(6px); }
+  .card h2 { margin:0 0 10px; font-size:13px; letter-spacing:.2em; text-transform:uppercase; color:var(--cy); font-weight:600; }
+  .item { padding:8px 0; border-top:1px solid rgba(94,231,255,.12); } .item:first-of-type { border-top:0; }
+  .item small { color:var(--dim); display:block; }
+  .wide { grid-column:1/-1; }
+  button { background:transparent; color:var(--cy); border:1px solid var(--cy); border-radius:8px; padding:9px 16px; cursor:pointer; font:inherit; }
+  button:hover { background:rgba(94,231,255,.14); } button.primary { background:var(--cy); color:#03121f; font-weight:600; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  #meter { flex:1; min-width:160px; height:10px; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  #meter i { display:block; height:100%; width:0; background:linear-gradient(90deg,#2b8cff,var(--cy)); }
+  #log { max-height:240px; overflow:auto; font-size:14px; } #log p { margin:6px 0; } #log .me { color:var(--dim); }
+  input[type=text] { flex:1; min-width:200px; background:rgba(0,0,0,.35); color:var(--tx); border:1px solid var(--line); border-radius:8px; padding:9px 12px; font:inherit; }
+  label { color:var(--dim); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="reactor" id="reactor"></div>
+  <h1>J.A.R.V.I.S</h1>
+  <div id="status">निष्क्रिय — "Jarvis चालू करें" दबाएँ</div>
+</header>
+<main>
+  <section class="card wide">
+    <h2>नियंत्रण</h2>
+    <div class="row">
+      <button class="primary" id="arm">🎤 Jarvis चालू करें</button>
+      <button id="brief">▶ अभी अपडेट सुनाओ</button>
+      <button id="ask">🗣 सवाल पूछें (हिंदी)</button>
+      <div id="meter"><i id="lvl"></i></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label>संवेदनशीलता <input type="range" id="sens" min="1" max="10" value="5"></label>
+      <label><input type="checkbox" id="dbl" checked> दो बार ताली (सुझावित)</label>
+      <button id="reload">↻ डेटा रीफ़्रेश</button>
+    </div>
+  </section>
+  <section class="card"><h2>📅 कैलेंडर</h2><div id="cal"></div></section>
+  <section class="card"><h2>✉ ज़रूरी ईमेल</h2><div id="mail"></div></section>
+  <section class="card"><h2>✔ काम</h2><div id="tasks"></div></section>
+  <section class="card wide">
+    <h2>बातचीत</h2>
+    <div id="log"></div>
+    <div class="row" style="margin-top:10px">
+      <input type="text" id="q" placeholder="यहाँ हिंदी में टाइप करें…">
+      <button id="send">भेजें</button>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

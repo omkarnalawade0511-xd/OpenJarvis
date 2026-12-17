@@ -1,0 +1,33 @@
+{
+  "_note": "SAMPLE DATA. Replace with real data (see README). This file is re-read on every refresh.",
+  "name": "",
+  "generated": "sample",
+  "calendar": [
+    {
+      "time": "10:30",
+      "title": "टीम स्टैंडअप",
+      "where": "Google Meet"
+    },
+    {
+      "time": "15:00",
+      "title": "क्लाइंट कॉल",
+      "where": "फ़ोन"
+    }
+  ],
+  "emails": [
+    {
+      "from": "HR विभाग",
+      "subject": "Offer letter",
+      "summary_hi": "ऑफ़र लेटर पर आज हस्ताक्षर करने हैं"
+    },
+    {
+      "from": "बैंक",
+      "subject": "Statement",
+      "summary_hi": "आपका मासिक स्टेटमेंट तैयार है"
+    }
+  ],
+  "tasks": [
+    "बिजली का बिल भरना",
+    "प्रेज़ेंटेशन भेजना"
+  ]
+}
