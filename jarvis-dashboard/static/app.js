@@ -11,7 +11,10 @@ function render() {
   list("tasks", data.tasks, (t) => esc(t), "कोई काम बाकी नहीं");
 }
 async function load() {
-  try { data = await (await fetch("/api/updates")).json(); } catch { data = {}; }
+  // Local server first; on the static online demo fall back to the bundled sample file.
+  for (const url of ["/api/updates", "data/updates.json"]) {
+    try { const r = await fetch(url); if (r.ok) { data = await r.json(); break; } } catch { /* try next */ }
+  }
   render();
 }
 function say(who, text) {
@@ -71,8 +74,9 @@ async function answer(q) {
   if (!q.trim()) return; say("me", q);
   try {
     const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q }) });
+    if (!r.ok) throw new Error("no server");
     await jarvisSay((await r.json()).answer);
-  } catch { await jarvisSay("माफ़ कीजिए, सर्वर से जवाब नहीं मिला।"); }
+  } catch { await jarvisSay("यह ऑनलाइन डेमो है, यहाँ मैं सवालों के जवाब नहीं दे सकता। आपने कहा: " + q); }
 }
 
 /* ---------- clap detection ---------- */
