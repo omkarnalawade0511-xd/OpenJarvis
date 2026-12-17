@@ -45,6 +45,7 @@ graph LR
 | `LineChannel` | `line` | LINE Messaging API | `channel-line` | Channel access token |
 | `ViberChannel` | `viber` | Viber Bot API | `channel-viber` | Auth token |
 | `MessengerChannel` | `messenger` | Facebook Messenger | `channel-messenger` | Page access token |
+| `InstagramChannel` | `instagram` | Instagram DMs (Meta Graph API) | — | Access token + app secret |
 | `RedditChannel` | `reddit` | Reddit API | `channel-reddit` | OAuth credentials |
 | `MastodonChannel` | `mastodon` | Mastodon API | `channel-mastodon` | Access token |
 | `XMPPChannel` | `xmpp` | XMPP/Jabber | `channel-xmpp` | JID + password |
@@ -522,6 +523,43 @@ The server exposes `GET /v1/channels/sendblue/health` which returns:
 ```
 
 If `ready` is `false`, the Messaging tab shows a "Disconnected" badge with a "Reconnect" button.
+
+---
+
+## InstagramChannel
+
+`InstagramChannel` is registered as `"instagram"` and sends and receives **Instagram direct messages** through the Meta Graph API (Instagram API with Instagram Login). No extra dependency is needed.
+
+!!! warning "Meta platform limits"
+    Only **Instagram Business/Creator** accounts work. You can only reply to someone who messaged you first, within 24 hours of their last message. Messages are limited to 1000 bytes, so longer replies are split automatically. Your Meta app needs the `instagram_business_manage_messages` permission (app review is required before non-test users can message you).
+
+### Setup
+
+1. Switch the Instagram account to Business or Creator.
+2. In [Meta for Developers](https://developers.facebook.com/) create an app, add the **Instagram** product, and generate an access token for your account.
+3. Set environment variables:
+
+```bash
+export INSTAGRAM_ACCESS_TOKEN="..."   # from step 2
+export INSTAGRAM_USER_ID="..."        # your Instagram professional account ID
+export INSTAGRAM_APP_SECRET="..."     # Meta app secret, verifies webhook signatures
+export INSTAGRAM_VERIFY_TOKEN="..."   # any string you choose
+```
+
+4. Run `jarvis serve` on a public HTTPS URL (for example `ngrok http 8000`).
+5. In the Meta dashboard open Instagram > Webhooks, set the callback URL to `https://<host>/webhooks/instagram` and the verify token to `INSTAGRAM_VERIFY_TOKEN`, and subscribe to the `messages` field.
+
+Incoming DMs are routed to Jarvis and the reply is sent back. Requests without a valid `X-Hub-Signature-256` are rejected (403), including when no app secret is configured.
+
+### Sending
+
+```python
+from openjarvis.channels.instagram_channel import InstagramChannel
+
+ch = InstagramChannel()   # reads the env vars above
+ch.connect()
+ch.send("<instagram-scoped user id>", "Hello from Jarvis")
+```
 
 ---
 

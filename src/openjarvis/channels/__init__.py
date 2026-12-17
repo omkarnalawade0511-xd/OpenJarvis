@@ -31,6 +31,7 @@ _CHANNEL_MODULES = [
     "line_channel",
     "viber_channel",
     "messenger_channel",
+    "instagram_channel",
     "reddit_channel",
     "mastodon_channel",
     "xmpp_channel",

@@ -89,6 +89,9 @@ def create_webhook_router(
     whatsapp_verify_token: str = "",
     whatsapp_app_secret: str = "",
     sendblue_channel: Any = None,
+    instagram_verify_token: str = "",
+    instagram_app_secret: str = "",
+    instagram_channel: Any = None,
 ) -> APIRouter:
     """Create a FastAPI router with webhook endpoints.
 
@@ -99,6 +102,9 @@ def create_webhook_router(
         whatsapp_verify_token: WhatsApp verification token.
         whatsapp_app_secret: WhatsApp app secret for HMAC.
         sendblue_channel: SendBlueChannel instance for reply-back.
+        instagram_verify_token: Instagram webhook verification token.
+        instagram_app_secret: Instagram app secret for HMAC.
+        instagram_channel: InstagramChannel used to send replies.
     """
     router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
@@ -357,6 +363,69 @@ def create_webhook_router(
                     )
                     task.add_done_callback(_log_task_exception)
 
+        return Response("OK", status_code=200)
+
+    # ----------------------------------------------------------
+    # Instagram DMs (Meta Graph API)
+    # ----------------------------------------------------------
+
+    @router.get("/instagram")
+    async def instagram_verify(request: Request) -> Response:
+        mode = request.query_params.get("hub.mode", "")
+        token = request.query_params.get("hub.verify_token", "")
+        challenge = request.query_params.get("hub.challenge", "")
+        if not instagram_verify_token:
+            return Response("Forbidden", status_code=403)
+        if mode == "subscribe" and hmac.compare_digest(token, instagram_verify_token):
+            return PlainTextResponse(challenge)
+        return Response("Forbidden", status_code=403)
+
+    @router.post("/instagram")
+    async def instagram_incoming(request: Request) -> Response:
+        from openjarvis.channels.instagram_channel import (
+            InstagramChannel,
+            verify_signature,
+        )
+
+        body_bytes = await request.body()
+        # Fail closed: reject unless the HMAC verifies against the app secret.
+        if not instagram_app_secret:
+            logger.error("Instagram webhook rejected: app secret not configured.")
+            return Response("Webhook signature verification not configured", 403)
+        if not verify_signature(
+            instagram_app_secret,
+            body_bytes,
+            request.headers.get("X-Hub-Signature-256", ""),
+        ):
+            return Response("Invalid signature", status_code=403)
+
+        try:
+            payload = json.loads(body_bytes)
+        except ValueError:
+            return Response("Bad request", status_code=400)
+
+        ig = instagram_channel or getattr(
+            request.app.state, "instagram_channel", None
+        )
+        if ig is None:
+            ig = InstagramChannel()
+            ig.connect()
+        active_bridge = bridge or getattr(request.app.state, "channel_bridge", None)
+
+        def _handle(sender: str, text: str) -> None:
+            reply = active_bridge.handle_incoming(sender, text, "instagram")
+            if reply:
+                ig.send(sender, reply)
+
+        for msg in ig.parse_webhook(payload):
+            if active_bridge is None:
+                break
+            task = asyncio.create_task(
+                asyncio.to_thread(_handle, msg.sender, msg.content)
+            )
+            task.add_done_callback(_log_task_exception)
+
+        # Meta expects a fast 200 so it does not retry.
         return Response("OK", status_code=200)
 
     # ----------------------------------------------------------

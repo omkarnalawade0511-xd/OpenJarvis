@@ -109,19 +109,16 @@ A spare number is safer.
 
 ---
 
-## 4. Instagram: not supported out of the box
+## 4. Instagram (built-in `instagram` channel)
 
-There is no Instagram connector or channel in OpenJarvis. Options:
-- **Official route:** Instagram Messaging API via the Meta Graph API. It only
-  works for an Instagram **Business/Creator** account linked to a Facebook Page,
-  and a Meta app (with review for production). It can message people who
-  contacted you. It cannot read your personal feed or all DMs.
-  The repo's `messenger` channel (Facebook Messenger, page access token) is the
-  closest starting point for a new `instagram` channel.
-- **Not recommended:** scraping or unofficial login tools break often and can
-  get the account banned.
-
-Ask for a custom `instagram` channel if you want it built.
+Works for an Instagram **Business/Creator** account only, through Meta's official API.
+It can reply to people who messaged you in the last 24 hours. It cannot read your personal
+feed or old DMs. Full steps: `docs/user-guide/channels.md` > InstagramChannel. In short:
+```bash
+export INSTAGRAM_ACCESS_TOKEN=... INSTAGRAM_USER_ID=... INSTAGRAM_APP_SECRET=... INSTAGRAM_VERIFY_TOKEN=...
+uv run jarvis serve        # expose publicly, e.g. ngrok http 8000
+```
+Then register `https://<host>/webhooks/instagram` in the Meta dashboard (Instagram > Webhooks, field `messages`).
 
 ---
 

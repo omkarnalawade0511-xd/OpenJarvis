@@ -536,6 +536,8 @@ def create_app(
                 bluebubbles_password=webhook_config.get("bluebubbles_password", ""),
                 whatsapp_verify_token=webhook_config.get("whatsapp_verify_token", ""),
                 whatsapp_app_secret=webhook_config.get("whatsapp_app_secret", ""),
+                instagram_verify_token=webhook_config.get("instagram_verify_token", ""),
+                instagram_app_secret=webhook_config.get("instagram_app_secret", ""),
             )
             app.include_router(webhook_router)
         except Exception as exc:

@@ -752,6 +752,8 @@ def serve(
         "bluebubbles_password": _os.environ.get("BLUEBUBBLES_PASSWORD", ""),
         "whatsapp_verify_token": _os.environ.get("WHATSAPP_VERIFY_TOKEN", ""),
         "whatsapp_app_secret": _os.environ.get("WHATSAPP_APP_SECRET", ""),
+        "instagram_verify_token": _os.environ.get("INSTAGRAM_VERIFY_TOKEN", ""),
+        "instagram_app_secret": _os.environ.get("INSTAGRAM_APP_SECRET", ""),
     }
 
     # Wrap existing channel in ChannelBridge orchestrator
